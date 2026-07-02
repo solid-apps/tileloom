@@ -1,4 +1,4 @@
-# WordLoom
+# TileLoom
 
 A free, original crossword word-tile game. Play against the computer
 (Easy, Medium, or Hard), pass-and-play with a friend, or play a friend
@@ -40,7 +40,7 @@ messenger; your friend opens it, moves, and sends one back. It's honor-system
 correspondence play: the link technically contains both racks, so it's for
 friendly games, not tournaments.
 
-WordLoom is a PWA: when served over HTTP(S) it works fully offline after the
+TileLoom is a PWA: when served over HTTP(S) it works fully offline after the
 first visit and can be installed to a phone's home screen. Tiles can be
 dragged with mouse or touch, or placed tap-by-tap.
 
@@ -60,12 +60,12 @@ dragged with mouse or touch, or placed tap-by-tap.
 
 ## Originality notes
 
-WordLoom is an original work. The board layout (premium-square pattern),
+TileLoom is an original work. The board layout (premium-square pattern),
 letter distribution and values, tile count (102), bonus values, name, and
 visual design were all created for this project and intentionally differ
 from any commercial word game. Crossword-tile game *mechanics* as such are
 not subject to copyright. The dictionary is the public-domain ENABLE word
-list. WordLoom is not affiliated with or endorsed by the makers of any
+list. TileLoom is not affiliated with or endorsed by the makers of any
 commercial word game.
 
 ## License

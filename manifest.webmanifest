@@ -1,6 +1,6 @@
 {
-  "name": "WordLoom",
-  "short_name": "WordLoom",
+  "name": "TileLoom",
+  "short_name": "TileLoom",
   "description": "A free, original crossword word-tile game. Play the computer or a friend.",
   "start_url": ".",
   "scope": ".",

@@ -1,4 +1,4 @@
-// WordLoom UI: rendering, interaction, and turn flow.
+// TileLoom UI: rendering, interaction, and turn flow.
 
 'use strict';
 
@@ -9,7 +9,7 @@
   const statusEl = $('#status');
   const historyEl = $('#history');
 
-  const SAVE_KEY = 'wordloom-save-v1';
+  const SAVE_KEY = 'tileloom-save-v1';
 
   // --- Game state ---
   let state = null;
@@ -668,8 +668,8 @@
     if (value === defaultValue) delete root.dataset[kind];
     else root.dataset[kind] = value;
     try {
-      if (value === defaultValue) localStorage.removeItem('wordloom-' + kind);
-      else localStorage.setItem('wordloom-' + kind, value);
+      if (value === defaultValue) localStorage.removeItem('tileloom-' + kind);
+      else localStorage.setItem('tileloom-' + kind, value);
     } catch (e) { /* ignore */ }
     if (kind === 'theme') {
       const meta = document.querySelector('meta[name="theme-color"]');
@@ -720,7 +720,7 @@
     $('#btn-share').addEventListener('click', () => showShare());
     $('#share-copy').addEventListener('click', copyShareUrl);
     $('#share-native').addEventListener('click', () => {
-      navigator.share({ title: 'WordLoom — your move!', url: $('#share-url').value }).catch(() => {});
+      navigator.share({ title: 'TileLoom — your move!', url: $('#share-url').value }).catch(() => {});
     });
     $('#share-close').addEventListener('click', () => $('#overlay-share').classList.add('hidden'));
     $('#btn-share-result').addEventListener('click', () => {

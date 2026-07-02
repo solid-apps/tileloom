@@ -1,4 +1,4 @@
-// WordLoom computer opponent.
+// TileLoom computer opponent.
 // Strategy: enumerate every legal placement segment on all 30 lines, match
 // dictionary words of the right length against board constraints and the
 // rack (blanks included), validate via the engine, and play the best score.

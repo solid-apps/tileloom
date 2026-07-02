@@ -1,4 +1,4 @@
-// WordLoom game engine — original rules constants and pure game logic.
+// TileLoom game engine — original rules constants and pure game logic.
 // Board layout, tile distribution, and values are original to this project.
 
 'use strict';

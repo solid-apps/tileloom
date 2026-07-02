@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// WordLoom test suite — run with: node test/run.js
+// TileLoom test suite — run with: node test/run.js
 'use strict';
 
 const fs = require('fs');

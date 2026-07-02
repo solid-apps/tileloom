@@ -2,6 +2,6 @@
   <rect width="512" height="512" fill="#1d2430"/>
   <rect x="64" y="64" width="384" height="384" rx="56" fill="#e8b04b"/>
   <rect x="64" y="64" width="384" height="384" rx="56" fill="none" stroke="#c9a860" stroke-width="10"/>
-  <text x="256" y="352" font-size="280" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" fill="#3a2c14">W</text>
+  <text x="256" y="352" font-size="280" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" fill="#3a2c14">T</text>
   <text x="388" y="416" font-size="64" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" fill="#3a2c14">4</text>
 </svg>

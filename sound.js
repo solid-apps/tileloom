@@ -1,11 +1,11 @@
-// WordLoom sound effects — synthesized with WebAudio, no audio files.
+// TileLoom sound effects — synthesized with WebAudio, no audio files.
 
 'use strict';
 
 const Sound = (() => {
   let ctx = null;
   let muted = false;
-  try { muted = localStorage.getItem('wordloom-muted') === '1'; } catch (e) { /* ignore */ }
+  try { muted = localStorage.getItem('tileloom-muted') === '1'; } catch (e) { /* ignore */ }
 
   function ac() {
     if (!ctx) {
@@ -55,7 +55,7 @@ const Sound = (() => {
 
   function toggleMute() {
     muted = !muted;
-    try { localStorage.setItem('wordloom-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('tileloom-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
     return muted;
   }
 

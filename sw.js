@@ -1,10 +1,10 @@
-// WordLoom service worker: offline play via stale-while-revalidate.
+// TileLoom service worker: offline play via stale-while-revalidate.
 // Cached responses are served instantly; the network refreshes the cache in
 // the background, so updates land on the next visit.
 
 'use strict';
 
-const CACHE = 'wordloom-v3';
+const CACHE = 'tileloom-v3';
 const ASSETS = [
   './', 'index.html', 'style.css',
   'words.js', 'engine.js', 'ai.js', 'sound.js', 'stats.js', 'link.js', 'ui.js',

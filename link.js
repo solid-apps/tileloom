@@ -1,4 +1,4 @@
-// WordLoom link play: the entire game state travels inside the URL fragment,
+// TileLoom link play: the entire game state travels inside the URL fragment,
 // compressed with deflate and base64url-encoded. No server involved.
 
 'use strict';

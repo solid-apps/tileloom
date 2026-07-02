@@ -1,4 +1,4 @@
-// WordLoom local statistics, kept in localStorage.
+// TileLoom local statistics, kept in localStorage.
 // Move records (best word, bingos, averages) count every human move made on
 // this device. Game records and streaks count vs-Computer games only, from
 // the human's perspective.
@@ -6,7 +6,7 @@
 'use strict';
 
 const Stats = (() => {
-  const KEY = 'wordloom-stats-v1';
+  const KEY = 'tileloom-stats-v1';
   const EMPTY = {
     vsAI: { easy: { w: 0, l: 0, t: 0 }, medium: { w: 0, l: 0, t: 0 }, hard: { w: 0, l: 0, t: 0 } },
     streak: { current: 0, best: 0 },

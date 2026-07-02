@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WordLoom — a free word-tile game</title>
-<meta name="description" content="WordLoom: a free, open-source crossword tile game. Play against the computer or pass-and-play with a friend.">
+<title>TileLoom — a free word-tile game</title>
+<meta name="description" content="TileLoom: a free, open-source crossword tile game. Play against the computer or pass-and-play with a friend.">
 <meta name="theme-color" content="#1d2430">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script>
 // Apply saved theme/skin before first paint to avoid a flash
 try {
-  var t = localStorage.getItem('wordloom-theme');
+  var t = localStorage.getItem('tileloom-theme');
   if (t) document.documentElement.dataset.theme = t;
-  var k = localStorage.getItem('wordloom-skin');
+  var k = localStorage.getItem('tileloom-skin');
   if (k) document.documentElement.dataset.skin = k;
 } catch (e) {}
 </script>
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23e8b04b'/><text x='50' y='68' font-size='58' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='%233a2c14'>W</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23e8b04b'/><text x='50' y='68' font-size='58' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='%233a2c14'>T</text></svg>">
 </head>
 <body>
 
 <header>
-  <h1>Word<span>Loom</span></h1>
+  <h1>Tile<span>Loom</span></h1>
   <div class="header-buttons">
     <button id="btn-looks" class="ghost" title="Theme and board colors">🎨</button>
     <button id="btn-stats" class="ghost" title="Statistics">📊</button>
@@ -51,7 +51,7 @@ try {
   </section>
 
   <section class="center">
-    <div id="status">Welcome to WordLoom.</div>
+    <div id="status">Welcome to TileLoom.</div>
     <div id="board" aria-label="game board"></div>
     <div id="rack" aria-label="your tiles"></div>
     <div class="controls">
@@ -73,7 +73,7 @@ try {
 <!-- New game -->
 <div class="overlay hidden" id="overlay-newgame">
   <div class="dialog">
-    <h2>WordLoom</h2>
+    <h2>TileLoom</h2>
     <p>Build words on the board, crossword-style. Premium squares multiply your score; using all 7 tiles earns a +40 bonus.</p>
     <div class="mode-label">Play vs Computer</div>
     <div class="dialog-buttons">
@@ -172,7 +172,7 @@ try {
 </div>
 
 <footer>
-  WordLoom is a free, original word game. Dictionary: public-domain ENABLE list.
+  TileLoom is a free, original word game. Dictionary: public-domain ENABLE list.
 </footer>
 
 <script src="words.js"></script>
