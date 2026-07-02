@@ -1,0 +1,540 @@
+// WordLoom UI: rendering, interaction, and turn flow.
+
+'use strict';
+
+(() => {
+  const $ = (sel) => document.querySelector(sel);
+  const boardEl = $('#board');
+  const rackEl = $('#rack');
+  const statusEl = $('#status');
+  const historyEl = $('#history');
+
+  const SAVE_KEY = 'wordloom-save-v1';
+
+  // --- Game state ---
+  let state = null;
+  // state = {
+  //   mode: 'ai' | 'local',
+  //   board: 15x15 of null | {letter, blank},
+  //   bag: [letters],
+  //   players: [{name, rack, score, isAI}],
+  //   turn: 0|1,
+  //   passes: consecutive scoreless turns,
+  //   history: [{player, text, score}],
+  //   over: bool,
+  // }
+
+  let pending = [];        // tiles placed this turn: {r, c, letter, blank, rackIndex}
+  let selectedRackIndex = null;
+  let swapMode = false;
+  let swapSelection = new Set();
+
+  // --- Persistence ---
+
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.players || s.over) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function clearSave() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+  }
+
+  // --- Game setup ---
+
+  function newGame(mode) {
+    const bag = makeBag();
+    state = {
+      mode,
+      board: makeBoard(),
+      bag,
+      players: [
+        { name: 'Player 1', rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: false },
+        mode === 'ai'
+          ? { name: 'Computer', rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: true }
+          : { name: 'Player 2', rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: false },
+      ],
+      turn: 0,
+      passes: 0,
+      history: [],
+      over: false,
+    };
+    pending = [];
+    selectedRackIndex = null;
+    swapMode = false;
+    swapSelection.clear();
+    hideOverlays();
+    renderAll();
+    setStatus(state.players[0].name + ' starts. Place a word across the center star.');
+    save();
+  }
+
+  // --- Rendering ---
+
+  function buildBoardDOM() {
+    boardEl.innerHTML = '';
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        const prem = premiumAt(r, c);
+        if (prem) {
+          cell.classList.add('p' + prem);
+          cell.dataset.label = (r === CENTER && c === CENTER) ? '★' : prem;
+        }
+        cell.addEventListener('click', () => onCellClick(r, c));
+        cell.addEventListener('dragover', (e) => e.preventDefault());
+        cell.addEventListener('drop', (e) => onCellDrop(e, r, c));
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  function tileDOM(letter, blank, points) {
+    const t = document.createElement('div');
+    t.className = 'tile' + (blank ? ' blank' : '');
+    t.innerHTML = '<span class="letter">' + (letter || '') + '</span>' +
+      '<span class="pts">' + (blank ? '' : points) + '</span>';
+    return t;
+  }
+
+  function renderBoard() {
+    for (const cell of boardEl.children) {
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      const existing = cell.querySelector('.tile');
+      if (existing) existing.remove();
+      cell.classList.remove('pending');
+      const placed = state.board[r][c];
+      const pend = pending.find(p => p.r === r && p.c === c);
+      if (placed) {
+        cell.appendChild(tileDOM(placed.letter, placed.blank, letterValue(placed.letter, placed.blank)));
+      } else if (pend) {
+        const t = tileDOM(pend.letter, pend.blank, letterValue(pend.letter, pend.blank));
+        cell.classList.add('pending');
+        cell.appendChild(t);
+      }
+    }
+  }
+
+  function renderRack() {
+    rackEl.innerHTML = '';
+    // In vs-computer mode always show the human's rack
+    const player = state.mode === 'ai' ? state.players[0] : state.players[state.turn];
+    const hideTiles = player.isAI;
+    player.rack.forEach((letter, i) => {
+      const slot = document.createElement('div');
+      slot.className = 'rack-slot';
+      const usedByPending = pending.some(p => p.rackIndex === i);
+      if (!usedByPending) {
+        const t = tileDOM(hideTiles ? '' : letter === BLANK ? '' : letter,
+                          letter === BLANK, hideTiles ? '' : TILES[letter][1]);
+        if (hideTiles) t.classList.add('facedown');
+        if (i === selectedRackIndex) t.classList.add('selected');
+        if (swapMode && swapSelection.has(i)) t.classList.add('swap-selected');
+        t.draggable = !hideTiles && !swapMode;
+        t.addEventListener('click', () => onRackTileClick(i));
+        t.addEventListener('dragstart', (e) => {
+          selectedRackIndex = i;
+          e.dataTransfer.setData('text/plain', String(i));
+        });
+        slot.appendChild(t);
+      }
+      rackEl.appendChild(slot);
+    });
+  }
+
+  function renderScores() {
+    state.players.forEach((p, i) => {
+      $('#p' + i + '-name').textContent = p.name;
+      $('#p' + i + '-score').textContent = p.score;
+      $('#player-' + i).classList.toggle('active', state.turn === i && !state.over);
+    });
+    $('#bag-count').textContent = state.bag.length;
+  }
+
+  function renderHistory() {
+    historyEl.innerHTML = '';
+    for (let i = state.history.length - 1; i >= 0; i--) {
+      const h = state.history[i];
+      const li = document.createElement('li');
+      li.innerHTML = '<b>' + h.player + '</b> ' + h.text +
+        (h.score ? ' <span class="hscore">+' + h.score + '</span>' : '');
+      historyEl.appendChild(li);
+    }
+  }
+
+  function renderAll() {
+    renderBoard();
+    renderRack();
+    renderScores();
+    renderHistory();
+    $('#btn-swap').textContent = swapMode ? 'Confirm Swap' : 'Swap';
+    $('#btn-play').disabled = state.over || swapMode;
+  }
+
+  function setStatus(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = kind || '';
+  }
+
+  // --- Interaction ---
+
+  function currentIsHuman() {
+    return !state.players[state.turn].isAI && !state.over;
+  }
+
+  function onRackTileClick(i) {
+    if (!currentIsHuman()) return;
+    if (swapMode) {
+      if (swapSelection.has(i)) swapSelection.delete(i);
+      else swapSelection.add(i);
+      renderRack();
+      return;
+    }
+    selectedRackIndex = (selectedRackIndex === i) ? null : i;
+    renderRack();
+  }
+
+  function onCellClick(r, c) {
+    if (!currentIsHuman() || swapMode) return;
+    const pendIdx = pending.findIndex(p => p.r === r && p.c === c);
+    if (pendIdx !== -1) {
+      // Pick pending tile back up
+      pending.splice(pendIdx, 1);
+      renderAll();
+      return;
+    }
+    if (state.board[r][c]) return;
+    if (selectedRackIndex === null) return;
+    placeFromRack(selectedRackIndex, r, c);
+  }
+
+  function onCellDrop(e, r, c) {
+    e.preventDefault();
+    if (!currentIsHuman() || swapMode) return;
+    if (state.board[r][c] || pending.some(p => p.r === r && p.c === c)) return;
+    const i = parseInt(e.dataTransfer.getData('text/plain'), 10);
+    if (Number.isInteger(i)) placeFromRack(i, r, c);
+  }
+
+  function placeFromRack(rackIndex, r, c) {
+    const player = state.players[state.turn];
+    if (pending.some(p => p.rackIndex === rackIndex)) return;
+    const letter = player.rack[rackIndex];
+    if (letter === undefined) return;
+    selectedRackIndex = null;
+    if (letter === BLANK) {
+      openBlankPicker((chosen) => {
+        pending.push({ r, c, letter: chosen, blank: true, rackIndex });
+        renderAll();
+      });
+    } else {
+      pending.push({ r, c, letter, blank: false, rackIndex });
+      renderAll();
+    }
+  }
+
+  function recallTiles() {
+    pending = [];
+    selectedRackIndex = null;
+    renderAll();
+  }
+
+  function shuffleRack() {
+    if (!currentIsHuman() || pending.length) return;
+    const rack = state.players[state.turn].rack;
+    for (let i = rack.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rack[i], rack[j]] = [rack[j], rack[i]];
+    }
+    renderRack();
+  }
+
+  // --- Turn flow ---
+
+  function playPending() {
+    if (!currentIsHuman()) return;
+    const result = validateMove(state.board, pending);
+    if (!result.valid) {
+      setStatus(result.error, 'error');
+      return;
+    }
+    commitMove(pending.map(p => ({ r: p.r, c: p.c, letter: p.letter, blank: p.blank })),
+               pending.map(p => p.rackIndex), result);
+  }
+
+  function commitMove(placements, rackIndexes, result) {
+    const player = state.players[state.turn];
+    applyMove(state.board, placements);
+
+    // Remove used tiles from rack, refill from bag
+    const keep = player.rack.filter((_, i) => !rackIndexes.includes(i));
+    player.rack = keep.concat(drawTiles(state.bag, RACK_SIZE - keep.length));
+
+    player.score += result.total;
+    state.passes = 0;
+    const wordText = result.words.map(w => w.word).join(', ') +
+      (result.bingo ? ' — all 7 tiles! +' + BINGO_BONUS : '');
+    state.history.push({ player: player.name, text: 'played ' + wordText, score: result.total });
+    pending = [];
+
+    if (player.rack.length === 0 && state.bag.length === 0) {
+      endGame(state.turn);
+      return;
+    }
+    nextTurn('played "' + result.words[0].word + '" for ' + result.total + ' points.');
+  }
+
+  function passTurn() {
+    if (!currentIsHuman()) return;
+    doPass();
+  }
+
+  function doPass() {
+    const player = state.players[state.turn];
+    pending = [];
+    state.passes++;
+    state.history.push({ player: player.name, text: 'passed', score: 0 });
+    if (state.passes >= 4) {
+      endGame(null);
+      return;
+    }
+    nextTurn('passed.');
+  }
+
+  function toggleSwap() {
+    if (!currentIsHuman()) return;
+    if (!swapMode) {
+      if (state.bag.length === 0) {
+        setStatus('The bag is empty — no swapping.', 'error');
+        return;
+      }
+      recallTiles();
+      swapMode = true;
+      swapSelection.clear();
+      setStatus('Select tiles to swap, then press Confirm Swap. (Esc to cancel)');
+      renderAll();
+      return;
+    }
+    // Confirm
+    const indexes = [...swapSelection];
+    if (!indexes.length) { cancelSwap(); return; }
+    if (indexes.length > state.bag.length) {
+      setStatus('Only ' + state.bag.length + ' tiles left in the bag.', 'error');
+      return;
+    }
+    doSwap(indexes);
+  }
+
+  function doSwap(indexes) {
+    const player = state.players[state.turn];
+    const returned = indexes.map(i => player.rack[i]);
+    player.rack = player.rack.filter((_, i) => !indexes.includes(i));
+    player.rack = player.rack.concat(drawTiles(state.bag, indexes.length));
+    // Return swapped tiles to bag at random positions
+    for (const l of returned) {
+      state.bag.splice(Math.floor(Math.random() * (state.bag.length + 1)), 0, l);
+    }
+    swapMode = false;
+    swapSelection.clear();
+    state.passes++;
+    state.history.push({ player: player.name, text: 'swapped ' + indexes.length + ' tiles', score: 0 });
+    if (state.passes >= 4) { endGame(null); return; }
+    nextTurn('swapped ' + indexes.length + ' tiles.');
+  }
+
+  function cancelSwap() {
+    swapMode = false;
+    swapSelection.clear();
+    setStatus('Swap cancelled.');
+    renderAll();
+  }
+
+  function nextTurn(lastAction) {
+    const prev = state.players[state.turn];
+    state.turn = 1 - state.turn;
+    selectedRackIndex = null;
+    save();
+    renderAll();
+
+    const next = state.players[state.turn];
+    setStatus(prev.name + ' ' + lastAction + ' ' + next.name + "'s turn.");
+
+    if (state.over) return;
+    if (next.isAI) {
+      setTimeout(aiTurn, 350);
+    } else if (state.mode === 'local') {
+      showHandover(next.name);
+    }
+  }
+
+  function aiTurn() {
+    setStatus('Computer is thinking…');
+    // Let the status paint before the search runs
+    setTimeout(() => {
+      const ai = state.players[state.turn];
+      const move = AI.bestMove(state.board, ai.rack);
+      if (move) {
+        // Map placements back to rack indexes
+        const rackLeft = ai.rack.map((l, i) => ({ l, i, used: false }));
+        const rackIndexes = [];
+        for (const p of move.placements) {
+          const want = p.blank ? BLANK : p.letter;
+          const slot = rackLeft.find(x => !x.used && x.l === want);
+          slot.used = true;
+          rackIndexes.push(slot.i);
+        }
+        commitMove(move.placements, rackIndexes, move.result);
+      } else if (state.bag.length > 0) {
+        doSwap0(AI.tilesToSwap(ai.rack));
+      } else {
+        doPass();
+      }
+    }, 30);
+  }
+
+  // AI swap by letters (not UI selection)
+  function doSwap0(letters) {
+    const ai = state.players[state.turn];
+    const indexes = [];
+    const pool = ai.rack.slice();
+    for (const l of letters) {
+      const i = pool.findIndex((x, idx) => x === l && !indexes.includes(idx));
+      if (i !== -1) indexes.push(i);
+    }
+    doSwap(indexes);
+  }
+
+  // --- Game end ---
+
+  function endGame(finisher) {
+    state.over = true;
+    // Rack adjustments
+    state.players.forEach((p, i) => {
+      const left = rackValue(p.rack);
+      if (finisher === i) {
+        const gain = state.players.reduce((s, q, j) => j === i ? s : s + rackValue(q.rack), 0);
+        p.score += gain;
+        if (gain) state.history.push({ player: p.name, text: 'went out — collects opponent tiles', score: gain });
+      } else if (left) {
+        p.score -= left;
+        state.history.push({ player: p.name, text: 'loses ' + left + ' for unplayed tiles', score: 0 });
+      }
+    });
+    clearSave();
+    renderAll();
+
+    const [a, b] = state.players;
+    let msg;
+    if (a.score === b.score) msg = "It's a tie, " + a.score + ' – ' + b.score + '!';
+    else {
+      const w = a.score > b.score ? a : b;
+      const l = a.score > b.score ? b : a;
+      msg = w.name + ' wins ' + w.score + ' – ' + l.score + '!';
+    }
+    $('#gameover-text').textContent = msg;
+    $('#overlay-gameover').classList.remove('hidden');
+    setStatus(msg);
+  }
+
+  // --- Overlays ---
+
+  function hideOverlays() {
+    document.querySelectorAll('.overlay').forEach(el => el.classList.add('hidden'));
+  }
+
+  function openBlankPicker(cb) {
+    const grid = $('#blank-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < 26; i++) {
+      const L = String.fromCharCode(65 + i);
+      const btn = document.createElement('button');
+      btn.className = 'blank-choice';
+      btn.textContent = L;
+      btn.addEventListener('click', () => {
+        $('#overlay-blank').classList.add('hidden');
+        cb(L);
+      });
+      grid.appendChild(btn);
+    }
+    $('#overlay-blank').classList.remove('hidden');
+  }
+
+  function showHandover(name) {
+    $('#handover-text').textContent = 'Pass the device to ' + name;
+    $('#overlay-handover').classList.remove('hidden');
+    renderRack(); // will still show; hide via overlay
+  }
+
+  // --- Word check tool ---
+
+  function checkWord() {
+    const input = $('#check-input');
+    const w = input.value.trim();
+    if (!w) return;
+    const ok = /^[a-zA-Z]+$/.test(w) && isWord(w);
+    $('#check-result').textContent = ok ? '"' + w.toUpperCase() + '" is a word ✓' : '"' + w.toUpperCase() + '" is not in the dictionary ✗';
+    $('#check-result').className = ok ? 'ok' : 'bad';
+  }
+
+  // --- Wire up ---
+
+  function init() {
+    buildBoardDOM();
+
+    $('#btn-play').addEventListener('click', playPending);
+    $('#btn-pass').addEventListener('click', () => {
+      if (confirm('Pass your turn?')) passTurn();
+    });
+    $('#btn-swap').addEventListener('click', toggleSwap);
+    $('#btn-shuffle').addEventListener('click', shuffleRack);
+    $('#btn-recall').addEventListener('click', recallTiles);
+    $('#btn-new').addEventListener('click', () => $('#overlay-newgame').classList.remove('hidden'));
+    $('#btn-mode-ai').addEventListener('click', () => newGame('ai'));
+    $('#btn-mode-local').addEventListener('click', () => newGame('local'));
+    $('#btn-again').addEventListener('click', () => {
+      hideOverlays();
+      $('#overlay-newgame').classList.remove('hidden');
+    });
+    $('#btn-handover-ready').addEventListener('click', () => {
+      $('#overlay-handover').classList.add('hidden');
+      renderAll();
+    });
+    $('#blank-cancel').addEventListener('click', () => $('#overlay-blank').classList.add('hidden'));
+    $('#newgame-cancel').addEventListener('click', () => {
+      if (state) $('#overlay-newgame').classList.add('hidden');
+    });
+    $('#check-btn').addEventListener('click', checkWord);
+    $('#check-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkWord(); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (swapMode) cancelSwap();
+        else recallTiles();
+      }
+    });
+
+    const saved = loadSave();
+    if (saved) {
+      state = saved;
+      renderAll();
+      const cur = state.players[state.turn];
+      setStatus('Game resumed. ' + cur.name + "'s turn.");
+      if (cur.isAI) setTimeout(aiTurn, 400);
+      else if (state.mode === 'local') showHandover(cur.name);
+    } else {
+      $('#overlay-newgame').classList.remove('hidden');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();

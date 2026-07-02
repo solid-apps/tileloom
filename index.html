@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordLoom — a free word-tile game</title>
+<meta name="description" content="WordLoom: a free, open-source crossword tile game. Play against the computer or pass-and-play with a friend.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23e8b04b'/><text x='50' y='68' font-size='58' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='%233a2c14'>W</text></svg>">
+</head>
+<body>
+
+<header>
+  <h1>Word<span>Loom</span></h1>
+  <button id="btn-new" class="ghost">New Game</button>
+</header>
+
+<main>
+  <section class="side left">
+    <div class="scorecard" id="player-0">
+      <div class="pname" id="p0-name">Player 1</div>
+      <div class="pscore" id="p0-score">0</div>
+    </div>
+    <div class="scorecard" id="player-1">
+      <div class="pname" id="p1-name">Player 2</div>
+      <div class="pscore" id="p1-score">0</div>
+    </div>
+    <div class="bag">Tiles in bag: <b id="bag-count">–</b></div>
+    <div class="checker">
+      <input id="check-input" type="text" placeholder="Check a word…" maxlength="15" autocomplete="off">
+      <button id="check-btn">?</button>
+      <div id="check-result"></div>
+    </div>
+  </section>
+
+  <section class="center">
+    <div id="status">Welcome to WordLoom.</div>
+    <div id="board" aria-label="game board"></div>
+    <div id="rack" aria-label="your tiles"></div>
+    <div class="controls">
+      <button id="btn-play" class="primary">Play</button>
+      <button id="btn-recall">Recall</button>
+      <button id="btn-shuffle">Shuffle</button>
+      <button id="btn-swap">Swap</button>
+      <button id="btn-pass">Pass</button>
+    </div>
+  </section>
+
+  <section class="side right">
+    <h2>Moves</h2>
+    <ul id="history"></ul>
+  </section>
+</main>
+
+<!-- New game -->
+<div class="overlay hidden" id="overlay-newgame">
+  <div class="dialog">
+    <h2>WordLoom</h2>
+    <p>Build words on the board, crossword-style. Premium squares multiply your score; using all 7 tiles earns a +40 bonus.</p>
+    <div class="dialog-buttons">
+      <button id="btn-mode-ai" class="primary">Play vs Computer</button>
+      <button id="btn-mode-local">Two Players (pass &amp; play)</button>
+    </div>
+    <button id="newgame-cancel" class="ghost small">Cancel</button>
+  </div>
+</div>
+
+<!-- Blank tile picker -->
+<div class="overlay hidden" id="overlay-blank">
+  <div class="dialog">
+    <h2>Choose a letter for the blank</h2>
+    <div id="blank-grid"></div>
+    <button id="blank-cancel" class="ghost small">Cancel</button>
+  </div>
+</div>
+
+<!-- Handover (pass & play) -->
+<div class="overlay hidden" id="overlay-handover">
+  <div class="dialog">
+    <h2 id="handover-text">Pass the device</h2>
+    <p>Make sure the other player isn't peeking!</p>
+    <div class="dialog-buttons">
+      <button id="btn-handover-ready" class="primary">I'm ready</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game over -->
+<div class="overlay hidden" id="overlay-gameover">
+  <div class="dialog">
+    <h2>Game over</h2>
+    <p id="gameover-text"></p>
+    <div class="dialog-buttons">
+      <button id="btn-again" class="primary">Play again</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  WordLoom is a free, original word game. Dictionary: public-domain ENABLE list.
+</footer>
+
+<script src="words.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
