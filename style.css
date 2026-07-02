@@ -270,6 +270,16 @@ button.small { padding: 4px 12px; font-size: 0.85rem; margin-top: 10px; }
 .dialog p { color: var(--muted); }
 .dialog-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
 .mode-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 18px; }
+.mode-note { font-size: 0.78rem; color: var(--muted); margin: 10px 0 0; }
+#share-url {
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-2);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 0.8rem;
+}
 
 #blank-grid {
   display: grid;

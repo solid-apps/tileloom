@@ -65,6 +65,7 @@
           ? { name: aiName, rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: true }
           : { name: 'Player 2', rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: false },
       ],
+      gid: Math.random().toString(36).slice(2, 10),
       turn: 0,
       passes: 0,
       history: [],
@@ -76,7 +77,9 @@
     swapSelection.clear();
     hideOverlays();
     renderAll();
-    setStatus(state.players[0].name + ' starts. Place a word across the center star.');
+    setStatus(mode === 'link'
+      ? 'Link game: play the first word, then send the link to your friend.'
+      : state.players[0].name + ' starts. Place a word across the center star.');
     save();
   }
 
@@ -198,6 +201,7 @@
     renderHistory();
     $('#btn-swap').textContent = swapMode ? 'Confirm Swap' : 'Swap';
     $('#btn-play').disabled = state.over || swapMode;
+    $('#btn-share').style.display = state.mode === 'link' ? '' : 'none';
     renderPreview();
   }
 
@@ -475,6 +479,46 @@
       setTimeout(aiTurn, 350);
     } else if (state.mode === 'local') {
       showHandover(next.name);
+    } else if (state.mode === 'link') {
+      showShare();
+    }
+  }
+
+  // --- Link play ---
+
+  async function updateLinkHash() {
+    const payload = await LinkGame.encodeState(state);
+    const url = LinkGame.urlFor(payload);
+    history.replaceState(null, '', '#g=' + payload);
+    $('#share-url').value = url;
+    return url;
+  }
+
+  async function showShare(hint) {
+    $('#share-hint').textContent = hint ||
+      'Send this link to your opponent — it contains the whole game.';
+    $('#share-url').value = 'Encoding game…';
+    $('#overlay-share').classList.remove('hidden');
+    $('#share-native').hidden = !navigator.share;
+    await updateLinkHash();
+  }
+
+  function copyShareUrl() {
+    const input = $('#share-url');
+    const done = () => {
+      $('#share-copy').textContent = 'Copied!';
+      setTimeout(() => { $('#share-copy').textContent = 'Copy link'; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value).then(done).catch(() => {
+        input.select();
+        document.execCommand('copy');
+        done();
+      });
+    } else {
+      input.select();
+      document.execCommand('copy');
+      done();
     }
   }
 
@@ -483,7 +527,8 @@
     // Let the status paint before the search runs
     setTimeout(() => {
       const ai = state.players[state.turn];
-      const move = AI.bestMove(state.board, ai.rack, state.difficulty || 'hard');
+      const move = AI.bestMove(state.board, ai.rack, state.difficulty || 'hard',
+                               { bagCount: state.bag.length });
       if (move) {
         // Map placements back to rack indexes
         const rackLeft = ai.rack.map((l, i) => ({ l, i, used: false }));
@@ -543,8 +588,10 @@
       msg = w.name + ' wins ' + w.score + ' – ' + l.score + '!';
     }
     $('#gameover-text').textContent = msg;
+    $('#btn-share-result').style.display = state.mode === 'link' ? '' : 'none';
     $('#overlay-gameover').classList.remove('hidden');
     setStatus(msg);
+    if (state.mode === 'link') updateLinkHash();
     if (state.mode === 'ai') {
       Sound.play(a.score > b.score ? 'win' : a.score < b.score ? 'lose' : 'word');
     } else {
@@ -609,6 +656,17 @@
     $('#btn-diff-medium').addEventListener('click', () => newGame('ai', 'medium'));
     $('#btn-diff-hard').addEventListener('click', () => newGame('ai', 'hard'));
     $('#btn-mode-local').addEventListener('click', () => newGame('local'));
+    $('#btn-mode-link').addEventListener('click', () => newGame('link'));
+    $('#btn-share').addEventListener('click', () => showShare());
+    $('#share-copy').addEventListener('click', copyShareUrl);
+    $('#share-native').addEventListener('click', () => {
+      navigator.share({ title: 'WordLoom — your move!', url: $('#share-url').value }).catch(() => {});
+    });
+    $('#share-close').addEventListener('click', () => $('#overlay-share').classList.add('hidden'));
+    $('#btn-share-result').addEventListener('click', () => {
+      $('#overlay-gameover').classList.add('hidden');
+      showShare('Final position — send it so your opponent sees the result.');
+    });
     $('#btn-again').addEventListener('click', () => {
       hideOverlays();
       $('#overlay-newgame').classList.remove('hidden');
@@ -635,6 +693,34 @@
         else recallTiles();
       }
     });
+
+    const payload = LinkGame.payloadFromLocation();
+    if (payload) {
+      LinkGame.decodeState(payload).then((linked) => {
+        if (linked) {
+          state = linked;
+          renderAll();
+          if (state.over) {
+            setStatus('This game has finished.');
+            $('#btn-share-result').style.display = '';
+            $('#overlay-gameover').classList.remove('hidden');
+            const [a, b] = state.players;
+            $('#gameover-text').textContent = a.score === b.score
+              ? "It's a tie, " + a.score + ' – ' + b.score + '!'
+              : (a.score > b.score ? a : b).name + ' wins ' +
+                Math.max(a.score, b.score) + ' – ' + Math.min(a.score, b.score) + '!';
+          } else {
+            setStatus('Link game received — ' + state.players[state.turn].name +
+              ", it's your move!");
+            save();
+          }
+        } else {
+          setStatus('That game link was invalid.', 'error');
+          $('#overlay-newgame').classList.remove('hidden');
+        }
+      });
+      return;
+    }
 
     const saved = loadSave();
     if (saved) {

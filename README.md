@@ -1,7 +1,8 @@
 # WordLoom
 
 A free, original crossword word-tile game. Play against the computer
-(Easy, Medium, or Hard) or pass-and-play with a friend. Zero dependencies, zero build step — plain
+(Easy, Medium, or Hard), pass-and-play with a friend, or play a friend
+remotely by exchanging links — no accounts, no server. Zero dependencies, zero build step — plain
 HTML/CSS/JS that runs from a local file or any static host (e.g. GitHub Pages).
 
 ## Play
@@ -30,6 +31,12 @@ python3 -m http.server
 
 Games are auto-saved locally and resume when you return.
 
+**Link play**: choose "Play a Friend by Link". After each move you get a URL
+carrying the entire compressed game state in its fragment — send it over any
+messenger; your friend opens it, moves, and sends one back. It's honor-system
+correspondence play: the link technically contains both racks, so it's for
+friendly games, not tournaments.
+
 WordLoom is a PWA: when served over HTTP(S) it works fully offline after the
 first visit and can be installed to a phone's home screen. Tiles can be
 dragged with mouse or touch, or placed tap-by-tap.
@@ -37,7 +44,10 @@ dragged with mouse or touch, or placed tap-by-tap.
 ## Development
 
 - `engine.js` — rules, board, bag, move validation, scoring (pure logic)
-- `ai.js` — computer opponent (full move search over the dictionary)
+- `ai.js` — computer opponent: full move search over the dictionary; Hard
+  mode weighs rack leave, premium-square exposure, and endgame tile dumping
+  (benchmark it with `AI_BENCH=15 node test/run.js`)
+- `link.js` — link play: game state ⇄ deflate-compressed base64url URL fragment
 - `ui.js` — rendering and interaction
 - `sound.js` — sound effects, synthesized with WebAudio (no audio files;
   mute button in the header, honors `prefers-reduced-motion` for animations)
