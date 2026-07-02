@@ -43,12 +43,62 @@ const AI = (() => {
            (c > 0 && board[r][c - 1]) || (c < SIZE - 1 && board[r][c + 1]);
   }
 
-  // Difficulty: 'hard' plays the top-scoring move; 'medium' and 'easy' aim
-  // for ~65% / ~35% of the best available score, with slight variety.
+  // Rack-leave heuristics: how much is a tile worth keeping for next turn?
+  const LEAVE_VAL = {
+    '?': 7, S: 4, E: 2.5, R: 1.5, A: 1, N: 1, T: 1, L: 1,
+    I: 0.5, D: 0.5, O: 0.5, H: 0.5, C: 0.5, G: 0, M: 0, X: 0,
+    B: -0.5, P: -0.5, Y: -0.5, U: -1, F: -1, W: -1, K: -1,
+    V: -2, J: -2, Z: -2, Q: -5,
+  };
+  const VOWELS = 'AEIOU';
+
+  function evalLeave(leave, bagCount) {
+    // Endgame: leftover tiles are deducted at the end, so dump them
+    if (bagCount === 0) {
+      return -2 * leave.reduce((s, l) => s + TILES[l][1], 0);
+    }
+    let v = 0, vow = 0, cons = 0;
+    const seen = {};
+    for (const l of leave) {
+      v += LEAVE_VAL[l] || 0;
+      seen[l] = (seen[l] || 0) + 1;
+      if (seen[l] > 1 && l !== '?') v -= 1.5; // duplicates clog the rack
+      if (l === '?') continue;
+      if (VOWELS.includes(l)) vow++; else cons++;
+    }
+    v -= 0.75 * Math.max(0, Math.abs(vow - cons) - 1); // keep a playable mix
+    return v;
+  }
+
+  // Penalty for opening premium word squares to the opponent
+  function evalDefense(board, placements) {
+    const covered = new Set(placements.map(p => p.r + ',' + p.c));
+    let pen = 0;
+    for (const p of placements) {
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const r = p.r + dr, c = p.c + dc;
+        if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) continue;
+        if (board[r][c] || covered.has(r + ',' + c)) continue;
+        const prem = premiumAt(r, c);
+        if (prem === '3W') pen += 6;
+        else if (prem === '2W') pen += 2.5;
+        else if (prem === '3L') pen += 1;
+      }
+    }
+    return pen;
+  }
+
+  // Difficulty: 'hard' plays the best move by adjusted value (score plus
+  // rack leave minus defensive risk); 'medium' and 'easy' aim for
+  // ~65% / ~35% of the best raw score, with slight variety.
   function pickByDifficulty(moves, difficulty) {
     if (!moves.length) return null;
+    if (difficulty === 'hard' || !difficulty || moves.length === 1) {
+      moves.sort((a, b) => b.adj - a.adj);
+      return moves[0];
+    }
     moves.sort((a, b) => b.result.total - a.result.total);
-    if (difficulty === 'hard' || !difficulty || moves.length === 1) return moves[0];
+    if (difficulty === 'greedy') return moves[0]; // raw max; used for benchmarks
     const best = moves[0].result.total;
     const frac = difficulty === 'easy' ? 0.35 : 0.65;
     const target = Math.max(2, Math.round(best * frac));
@@ -57,10 +107,12 @@ const AI = (() => {
     return pool[Math.floor(Math.random() * Math.min(3, pool.length))];
   }
 
-  // Find a move for the given rack at the given difficulty. Returns
+  // Find a move for the given rack at the given difficulty. opts.bagCount
+  // enables endgame awareness (defaults to a full-ish bag). Returns
   // { placements, result } or null if no legal move exists.
-  function bestMove(board, rack, difficulty) {
+  function bestMove(board, rack, difficulty, opts) {
     buildIndex();
+    const bagCount = opts && typeof opts.bagCount === 'number' ? opts.bagCount : 50;
     const firstMove = boardEmpty(board);
 
     // Rack letter counts (uppercase letters + '?')
@@ -163,7 +215,18 @@ const AI = (() => {
             }
 
             const result = validateMove(board, placements);
-            if (result.valid) moves.push({ placements, result });
+            if (result.valid) {
+              const usedIdx = new Set();
+              const leave = rack.slice();
+              for (const p of placements) {
+                const want = p.blank ? BLANK : p.letter;
+                const i = leave.indexOf(want);
+                if (i !== -1) leave.splice(i, 1);
+              }
+              const adj = result.total + evalLeave(leave, bagCount) -
+                          evalDefense(board, placements);
+              moves.push({ placements, result, adj });
+            }
           }
         }
       }
@@ -184,5 +247,5 @@ const AI = (() => {
     return sorted.slice(0, Math.min(4, rack.length));
   }
 
-  return { bestMove, tilesToSwap };
+  return { bestMove, tilesToSwap, evalLeave };
 })();

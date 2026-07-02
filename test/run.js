@@ -97,10 +97,25 @@ check('easy never exceeds hard', easyOk);
 check('medium never exceeds hard', medOk);
 check('easy averages below hard', easySum / 10 < hardScore);
 
+// Leave evaluation sanity
+check('blank+S is a good leave', AI.evalLeave(['?', 'S'], 50) > AI.evalLeave(['Q', 'V'], 50));
+check('duplicates penalized', AI.evalLeave(['S', 'E'], 50) > AI.evalLeave(['S', 'S'], 50));
+check('endgame dumps high tiles', AI.evalLeave(['Q', 'Z'], 0) < AI.evalLeave(['E'], 0));
+
 // Full game simulation: AI vs AI, verify tile accounting
-function simulate() {
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function simulate(diff0, diff1, seed) {
   const b = makeBoard();
-  const gbag = makeBag();
+  const gbag = makeBag(seed !== undefined ? mulberry32(seed) : undefined);
   const players = [
     { rack: drawTiles(gbag, 7), score: 0 },
     { rack: drawTiles(gbag, 7), score: 0 },
@@ -108,7 +123,7 @@ function simulate() {
   let turn = 0, passes = 0, moves = 0;
   while (moves < 60) {
     const p = players[turn];
-    const m = AI.bestMove(b, p.rack);
+    const m = AI.bestMove(b, p.rack, turn === 0 ? diff0 : diff1, { bagCount: gbag.length });
     if (m) {
       const rackCopy = p.rack.slice();
       for (const pl of m.placements) {
@@ -130,9 +145,30 @@ function simulate() {
   }
   return { ok: players[0].score > 0 && players[1].score > 0, s: [players[0].score, players[1].score], moves };
 }
-const sim = simulate();
+const sim = simulate('hard', 'hard');
 console.log('simulated game:', JSON.stringify(sim));
 check('full AI vs AI game completes with scores', sim.ok);
+
+// Benchmark smart-hard vs raw-greedy (opt in: AI_BENCH=N seed-paired rounds;
+// each round plays the same shuffled bag twice with roles swapped)
+const bench = parseInt(process.env.AI_BENCH || '0', 10);
+if (bench > 0) {
+  let smartWins = 0, ties = 0, margin = 0;
+  for (let g = 0; g < bench; g++) {
+    const seed = 1000 + g;
+    const a = simulate('hard', 'greedy', seed);
+    const b2 = simulate('greedy', 'hard', seed);
+    for (const [smart, greedy] of [[a.s[0], a.s[1]], [b2.s[1], b2.s[0]]]) {
+      if (smart > greedy) smartWins++;
+      else if (smart === greedy) ties++;
+      margin += smart - greedy;
+    }
+    console.log('round', g + 1, 'A', a.s.join('-'), 'B', b2.s.join('-'));
+  }
+  const games = bench * 2;
+  console.log('BENCH: smart won ' + smartWins + '/' + games +
+    ' (ties ' + ties + '), avg margin ' + (margin / games).toFixed(1));
+}
 
 console.log(failures ? '\n' + failures + ' FAILURES' : '\nALL TESTS PASSED');
 process.exit(failures ? 1 : 0);
