@@ -43,9 +43,23 @@ const AI = (() => {
            (c > 0 && board[r][c - 1]) || (c < SIZE - 1 && board[r][c + 1]);
   }
 
-  // Find the best move for the given rack. Returns
+  // Difficulty: 'hard' plays the top-scoring move; 'medium' and 'easy' aim
+  // for ~65% / ~35% of the best available score, with slight variety.
+  function pickByDifficulty(moves, difficulty) {
+    if (!moves.length) return null;
+    moves.sort((a, b) => b.result.total - a.result.total);
+    if (difficulty === 'hard' || !difficulty || moves.length === 1) return moves[0];
+    const best = moves[0].result.total;
+    const frac = difficulty === 'easy' ? 0.35 : 0.65;
+    const target = Math.max(2, Math.round(best * frac));
+    const pool = moves.filter(m => m.result.total <= target);
+    if (!pool.length) return moves[moves.length - 1];
+    return pool[Math.floor(Math.random() * Math.min(3, pool.length))];
+  }
+
+  // Find a move for the given rack at the given difficulty. Returns
   // { placements, result } or null if no legal move exists.
-  function bestMove(board, rack) {
+  function bestMove(board, rack, difficulty) {
     buildIndex();
     const firstMove = boardEmpty(board);
 
@@ -59,7 +73,7 @@ const AI = (() => {
       if (l !== BLANK) rackMask |= 1 << (l.toLowerCase().charCodeAt(0) - A_CODE);
     }
 
-    let best = null;
+    const moves = [];
 
     const lines = [];
     for (let i = 0; i < SIZE; i++) {
@@ -149,14 +163,12 @@ const AI = (() => {
             }
 
             const result = validateMove(board, placements);
-            if (result.valid && (!best || result.total > best.result.total)) {
-              best = { placements, result };
-            }
+            if (result.valid) moves.push({ placements, result });
           }
         }
       }
     }
-    return best;
+    return pickByDifficulty(moves, difficulty);
   }
 
   // Choose tiles to swap when no move is found: dump duplicates and

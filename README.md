@@ -1,7 +1,7 @@
 # WordLoom
 
-A free, original crossword word-tile game. Play against the computer or
-pass-and-play with a friend. Zero dependencies, zero build step — plain
+A free, original crossword word-tile game. Play against the computer
+(Easy, Medium, or Hard) or pass-and-play with a friend. Zero dependencies, zero build step — plain
 HTML/CSS/JS that runs from a local file or any static host (e.g. GitHub Pages).
 
 ## Play

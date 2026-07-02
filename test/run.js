@@ -81,6 +81,22 @@ applyMove(board, move.placements);
 check('AI finds a follow-up', !!AI.bestMove(board, ['Q', 'U', 'I', 'Z', 'N', 'O', '?']));
 check('AI handles blank-heavy rack', !!AI.bestMove(board, ['?', '?', 'Q', 'Z', 'X', 'J', 'K']));
 
+// Difficulty: easier settings never beat 'hard', and trend weaker
+const rack = ['Q', 'U', 'I', 'Z', 'N', 'O', 'S'];
+const hardScore = AI.bestMove(board, rack, 'hard').result.total;
+let easyOk = true, medOk = true, easySum = 0, medSum = 0;
+for (let i = 0; i < 10; i++) {
+  const e = AI.bestMove(board, rack, 'easy').result.total;
+  const m = AI.bestMove(board, rack, 'medium').result.total;
+  if (e > hardScore) easyOk = false;
+  if (m > hardScore) medOk = false;
+  easySum += e; medSum += m;
+}
+console.log('difficulty avg scores — easy:', easySum / 10, 'medium:', medSum / 10, 'hard:', hardScore);
+check('easy never exceeds hard', easyOk);
+check('medium never exceeds hard', medOk);
+check('easy averages below hard', easySum / 10 < hardScore);
+
 // Full game simulation: AI vs AI, verify tile accounting
 function simulate() {
   const b = makeBoard();

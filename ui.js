@@ -49,16 +49,18 @@
 
   // --- Game setup ---
 
-  function newGame(mode) {
+  function newGame(mode, difficulty) {
     const bag = makeBag();
+    const aiName = 'Computer (' + (difficulty ? difficulty[0].toUpperCase() + difficulty.slice(1) : 'Hard') + ')';
     state = {
       mode,
+      difficulty: difficulty || 'hard',
       board: makeBoard(),
       bag,
       players: [
         { name: 'Player 1', rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: false },
         mode === 'ai'
-          ? { name: 'Computer', rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: true }
+          ? { name: aiName, rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: true }
           : { name: 'Player 2', rack: drawTiles(bag, RACK_SIZE), score: 0, isAI: false },
       ],
       turn: 0,
@@ -382,7 +384,7 @@
     // Let the status paint before the search runs
     setTimeout(() => {
       const ai = state.players[state.turn];
-      const move = AI.bestMove(state.board, ai.rack);
+      const move = AI.bestMove(state.board, ai.rack, state.difficulty || 'hard');
       if (move) {
         // Map placements back to rack indexes
         const rackLeft = ai.rack.map((l, i) => ({ l, i, used: false }));
@@ -499,7 +501,9 @@
     $('#btn-shuffle').addEventListener('click', shuffleRack);
     $('#btn-recall').addEventListener('click', recallTiles);
     $('#btn-new').addEventListener('click', () => $('#overlay-newgame').classList.remove('hidden'));
-    $('#btn-mode-ai').addEventListener('click', () => newGame('ai'));
+    $('#btn-diff-easy').addEventListener('click', () => newGame('ai', 'easy'));
+    $('#btn-diff-medium').addEventListener('click', () => newGame('ai', 'medium'));
+    $('#btn-diff-hard').addEventListener('click', () => newGame('ai', 'hard'));
     $('#btn-mode-local').addEventListener('click', () => newGame('local'));
     $('#btn-again').addEventListener('click', () => {
       hideOverlays();
