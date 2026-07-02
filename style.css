@@ -281,6 +281,27 @@ button.small { padding: 4px 12px; font-size: 0.85rem; margin-top: 10px; }
   font-size: 0.8rem;
 }
 
+.stats-table {
+  margin: 0 auto 12px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.stats-table th, .stats-table td {
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--panel-2);
+  text-align: center;
+}
+.stats-table th:first-child, .stats-table td:first-child { text-align: left; }
+.stats-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  text-align: left;
+}
+.stats-facts b { color: var(--text); }
+
 #blank-grid {
   display: grid;
   grid-template-columns: repeat(6, 44px);

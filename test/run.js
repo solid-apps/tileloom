@@ -102,6 +102,33 @@ check('blank+S is a good leave', AI.evalLeave(['?', 'S'], 50) > AI.evalLeave(['Q
 check('duplicates penalized', AI.evalLeave(['S', 'E'], 50) > AI.evalLeave(['S', 'S'], 50));
 check('endgame dumps high tiles', AI.evalLeave(['Q', 'Z'], 0) < AI.evalLeave(['E'], 0));
 
+// Stats module (localStorage stubbed)
+const statsSrc = fs.readFileSync(path.join(ROOT, 'stats.js'), 'utf8');
+const Stats = new Function(`
+  const store = {};
+  const localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; },
+  };
+  ${statsSrc}
+  return Stats;
+`)();
+Stats.recordMove({ total: 30, bingo: false, words: [{ word: 'HELP', score: 22 }, { word: 'EAT', score: 8 }] });
+Stats.recordMove({ total: 75, bingo: true, words: [{ word: 'QUIXOTE', score: 75 }] });
+check('stats: moves and points tallied', Stats.data.moves === 2 && Stats.data.points === 105);
+check('stats: best word tracked', Stats.data.bestWord.word === 'QUIXOTE' && Stats.data.bestWord.score === 75);
+check('stats: bingo counted', Stats.data.bingos === 1);
+Stats.recordGame('hard', 300, 250);
+Stats.recordGame('hard', 310, 200);
+check('stats: streak builds', Stats.data.streak.current === 2 && Stats.data.streak.best === 2);
+Stats.recordGame('medium', 200, 260);
+check('stats: loss breaks streak', Stats.data.streak.current === 0 && Stats.data.streak.best === 2);
+check('stats: per-difficulty tallies', Stats.data.vsAI.hard.w === 2 && Stats.data.vsAI.medium.l === 1);
+check('stats: best game tracked', Stats.data.bestGame.score === 310);
+Stats.reset();
+check('stats: reset clears', Stats.data.moves === 0 && Stats.data.streak.best === 0);
+
 // Full game simulation: AI vs AI, verify tile accounting
 function mulberry32(seed) {
   let a = seed >>> 0;

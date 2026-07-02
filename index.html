@@ -16,6 +16,7 @@
 <header>
   <h1>Word<span>Loom</span></h1>
   <div class="header-buttons">
+    <button id="btn-stats" class="ghost" title="Statistics">📊</button>
     <button id="btn-sound" class="ghost" title="Toggle sound">🔊</button>
     <button id="btn-new" class="ghost">New Game</button>
   </div>
@@ -101,6 +102,18 @@
   </div>
 </div>
 
+<!-- Statistics -->
+<div class="overlay hidden" id="overlay-stats">
+  <div class="dialog">
+    <h2>Your stats</h2>
+    <div id="stats-body"></div>
+    <div class="dialog-buttons">
+      <button id="stats-close" class="primary">Close</button>
+      <button id="stats-reset">Reset stats</button>
+    </div>
+  </div>
+</div>
+
 <!-- Share link (link play) -->
 <div class="overlay hidden" id="overlay-share">
   <div class="dialog">
@@ -135,6 +148,7 @@
 <script src="engine.js"></script>
 <script src="ai.js"></script>
 <script src="sound.js"></script>
+<script src="stats.js"></script>
 <script src="link.js"></script>
 <script src="ui.js"></script>
 <script>

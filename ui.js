@@ -384,6 +384,7 @@
     const wordText = result.words.map(w => w.word).join(', ') +
       (result.bingo ? ' — all 7 tiles! +' + BINGO_BONUS : '');
     state.history.push({ player: player.name, text: 'played ' + wordText, score: result.total });
+    if (!player.isAI) Stats.recordMove(result);
     pending = [];
 
     glowKeys = new Set(placements.map(p => p.r + ',' + p.c));
@@ -580,6 +581,9 @@
     renderAll();
 
     const [a, b] = state.players;
+    if (state.mode === 'ai') {
+      Stats.recordGame(state.difficulty || 'hard', a.score, b.score);
+    }
     let msg;
     if (a.score === b.score) msg = "It's a tie, " + a.score + ' – ' + b.score + '!';
     else {
@@ -626,6 +630,35 @@
     $('#handover-text').textContent = 'Pass the device to ' + name;
     $('#overlay-handover').classList.remove('hidden');
     renderRack(); // will still show; hide via overlay
+  }
+
+  // --- Statistics dialog ---
+
+  function showStats() {
+    const d = Stats.data;
+    const cap = (s) => s[0].toUpperCase() + s.slice(1);
+    const tiers = ['easy', 'medium', 'hard'];
+    const rows = tiers.map((k) => {
+      const x = d.vsAI[k];
+      return '<tr><td>' + cap(k) + '</td><td>' + x.w + '</td><td>' + x.l +
+        '</td><td>' + x.t + '</td></tr>';
+    }).join('');
+    const games = tiers.reduce((s, k) => s + d.vsAI[k].w + d.vsAI[k].l + d.vsAI[k].t, 0);
+    const wins = tiers.reduce((s, k) => s + d.vsAI[k].w, 0);
+    const rate = games ? Math.round(100 * wins / games) : 0;
+    const avg = d.moves ? (d.points / d.moves).toFixed(1) : '–';
+    $('#stats-body').innerHTML =
+      '<table class="stats-table"><tr><th>vs Computer</th><th>W</th><th>L</th><th>T</th></tr>' +
+      rows + '</table>' +
+      '<div class="stats-facts">' +
+      '<div>Win rate <b>' + rate + '%</b> (' + wins + '/' + games + ')</div>' +
+      '<div>Streak <b>' + d.streak.current + '</b> (best ' + d.streak.best + ')</div>' +
+      '<div>Best word <b>' + (d.bestWord ? d.bestWord.word + ' +' + d.bestWord.score : '–') + '</b></div>' +
+      '<div>Best game <b>' + (d.bestGame ? d.bestGame.score : '–') + '</b></div>' +
+      '<div>Bingos <b>' + d.bingos + '</b></div>' +
+      '<div>Avg move <b>' + avg + '</b> over ' + d.moves + ' moves</div>' +
+      '</div>';
+    $('#overlay-stats').classList.remove('hidden');
   }
 
   // --- Word check tool ---
@@ -678,6 +711,11 @@
     $('#blank-cancel').addEventListener('click', () => $('#overlay-blank').classList.add('hidden'));
     $('#newgame-cancel').addEventListener('click', () => {
       if (state) $('#overlay-newgame').classList.add('hidden');
+    });
+    $('#btn-stats').addEventListener('click', showStats);
+    $('#stats-close').addEventListener('click', () => $('#overlay-stats').classList.add('hidden'));
+    $('#stats-reset').addEventListener('click', () => {
+      if (confirm('Reset all statistics?')) { Stats.reset(); showStats(); }
     });
     const soundBtn = $('#btn-sound');
     soundBtn.textContent = Sound.muted ? '🔇' : '🔊';
