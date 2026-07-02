@@ -35,6 +35,8 @@ Games are auto-saved locally and resume when you return.
 - `engine.js` — rules, board, bag, move validation, scoring (pure logic)
 - `ai.js` — computer opponent (full move search over the dictionary)
 - `ui.js` — rendering and interaction
+- `sound.js` — sound effects, synthesized with WebAudio (no audio files;
+  mute button in the header, honors `prefers-reduced-motion` for animations)
 - `words.js` — dictionary (public-domain ENABLE list, 168k words, generated)
 - No frameworks, no build. Tests: `node test/run.js`
 

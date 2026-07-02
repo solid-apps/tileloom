@@ -28,6 +28,8 @@
   let selectedRackIndex = null;
   let swapMode = false;
   let swapSelection = new Set();
+  let popKey = null;       // one-shot: cell key to pop-animate on next render
+  let glowKeys = null;     // one-shot: cell keys to glow on next render (last move)
 
   // --- Persistence ---
 
@@ -117,14 +119,35 @@
       cell.classList.remove('pending');
       const placed = state.board[r][c];
       const pend = pending.find(p => p.r === r && p.c === c);
+      const key = r + ',' + c;
       if (placed) {
-        cell.appendChild(tileDOM(placed.letter, placed.blank, letterValue(placed.letter, placed.blank)));
+        const t = tileDOM(placed.letter, placed.blank, letterValue(placed.letter, placed.blank));
+        if (glowKeys && glowKeys.has(key)) t.classList.add('just-played');
+        cell.appendChild(t);
       } else if (pend) {
         const t = tileDOM(pend.letter, pend.blank, letterValue(pend.letter, pend.blank));
+        if (key === popKey) t.classList.add('pop');
         cell.classList.add('pending');
         cell.appendChild(t);
       }
     }
+    popKey = null;
+    glowKeys = null;
+  }
+
+  function floatScore(text) {
+    const el = document.createElement('div');
+    el.className = 'float-score';
+    el.textContent = text;
+    $('.center').appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+
+  function bumpScore(playerIndex) {
+    const el = $('#p' + playerIndex + '-score');
+    el.classList.remove('bump');
+    void el.offsetWidth; // restart the animation
+    el.classList.add('bump');
   }
 
   function renderRack() {
@@ -226,6 +249,7 @@
     if (pendIdx !== -1) {
       // Pick pending tile back up
       pending.splice(pendIdx, 1);
+      Sound.play('pickup');
       renderAll();
       return;
     }
@@ -251,15 +275,20 @@
     if (letter === BLANK) {
       openBlankPicker((chosen) => {
         pending.push({ r, c, letter: chosen, blank: true, rackIndex });
+        popKey = r + ',' + c;
+        Sound.play('place');
         renderAll();
       });
     } else {
       pending.push({ r, c, letter, blank: false, rackIndex });
+      popKey = r + ',' + c;
+      Sound.play('place');
       renderAll();
     }
   }
 
   function recallTiles() {
+    if (pending.length) Sound.play('pickup');
     pending = [];
     selectedRackIndex = null;
     renderAll();
@@ -267,6 +296,7 @@
 
   function shuffleRack() {
     if (!currentIsHuman() || pending.length) return;
+    Sound.play('swap');
     const rack = state.players[state.turn].rack;
     for (let i = rack.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -282,6 +312,7 @@
     const result = validateMove(state.board, pending);
     if (!result.valid) {
       setStatus(result.error, 'error');
+      Sound.play('invalid');
       return;
     }
     commitMove(pending.map(p => ({ r: p.r, c: p.c, letter: p.letter, blank: p.blank })),
@@ -302,6 +333,11 @@
       (result.bingo ? ' — all 7 tiles! +' + BINGO_BONUS : '');
     state.history.push({ player: player.name, text: 'played ' + wordText, score: result.total });
     pending = [];
+
+    glowKeys = new Set(placements.map(p => p.r + ',' + p.c));
+    floatScore('+' + result.total);
+    bumpScore(state.turn);
+    Sound.play(result.bingo ? 'bingo' : 'word');
 
     if (player.rack.length === 0 && state.bag.length === 0) {
       endGame(state.turn);
@@ -363,6 +399,7 @@
     swapMode = false;
     swapSelection.clear();
     state.passes++;
+    Sound.play('swap');
     state.history.push({ player: player.name, text: 'swapped ' + indexes.length + ' tiles', score: 0 });
     if (state.passes >= 4) { endGame(null); return; }
     nextTurn('swapped ' + indexes.length + ' tiles.');
@@ -460,6 +497,11 @@
     $('#gameover-text').textContent = msg;
     $('#overlay-gameover').classList.remove('hidden');
     setStatus(msg);
+    if (state.mode === 'ai') {
+      Sound.play(a.score > b.score ? 'win' : a.score < b.score ? 'lose' : 'word');
+    } else {
+      Sound.play('win');
+    }
   }
 
   // --- Overlays ---
@@ -530,6 +572,11 @@
     $('#blank-cancel').addEventListener('click', () => $('#overlay-blank').classList.add('hidden'));
     $('#newgame-cancel').addEventListener('click', () => {
       if (state) $('#overlay-newgame').classList.add('hidden');
+    });
+    const soundBtn = $('#btn-sound');
+    soundBtn.textContent = Sound.muted ? '🔇' : '🔊';
+    soundBtn.addEventListener('click', () => {
+      soundBtn.textContent = Sound.toggleMute() ? '🔇' : '🔊';
     });
     $('#check-btn').addEventListener('click', checkWord);
     $('#check-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkWord(); });
