@@ -29,7 +29,10 @@ python3 -m http.server
 - When the bag is empty and a player uses their last tile, they collect the
   value of the opponent's rack; otherwise unplayed tiles are deducted.
 
-Games are auto-saved locally and resume when you return.
+Games are auto-saved locally and resume when you return. The 📊 button
+tracks your local stats (wins per difficulty, streaks, best word, bingos);
+the 🎨 button switches between dark/light themes and three board skins
+(Classic, Ocean, Ember).
 
 **Link play**: choose "Play a Friend by Link". After each move you get a URL
 carrying the entire compressed game state in its fragment — send it over any

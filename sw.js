@@ -4,10 +4,10 @@
 
 'use strict';
 
-const CACHE = 'wordloom-v2';
+const CACHE = 'wordloom-v3';
 const ASSETS = [
   './', 'index.html', 'style.css',
-  'words.js', 'engine.js', 'ai.js', 'sound.js', 'link.js', 'ui.js',
+  'words.js', 'engine.js', 'ai.js', 'sound.js', 'stats.js', 'link.js', 'ui.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

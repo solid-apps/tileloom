@@ -661,6 +661,33 @@
     $('#overlay-stats').classList.remove('hidden');
   }
 
+  // --- Appearance (theme + board skin) ---
+
+  function applyLook(kind, value, defaultValue) {
+    const root = document.documentElement;
+    if (value === defaultValue) delete root.dataset[kind];
+    else root.dataset[kind] = value;
+    try {
+      if (value === defaultValue) localStorage.removeItem('wordloom-' + kind);
+      else localStorage.setItem('wordloom-' + kind, value);
+    } catch (e) { /* ignore */ }
+    if (kind === 'theme') {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = value === 'light' ? '#edeff3' : '#1d2430';
+    }
+    refreshLookButtons();
+  }
+
+  function refreshLookButtons() {
+    const root = document.documentElement;
+    document.querySelectorAll('#theme-row button').forEach((b) => {
+      b.classList.toggle('active', (root.dataset.theme || 'dark') === b.dataset.theme);
+    });
+    document.querySelectorAll('#skin-row button').forEach((b) => {
+      b.classList.toggle('active', (root.dataset.skin || 'classic') === b.dataset.skin);
+    });
+  }
+
   // --- Word check tool ---
 
   function checkWord() {
@@ -711,6 +738,17 @@
     $('#blank-cancel').addEventListener('click', () => $('#overlay-blank').classList.add('hidden'));
     $('#newgame-cancel').addEventListener('click', () => {
       if (state) $('#overlay-newgame').classList.add('hidden');
+    });
+    $('#btn-looks').addEventListener('click', () => {
+      refreshLookButtons();
+      $('#overlay-looks').classList.remove('hidden');
+    });
+    $('#looks-close').addEventListener('click', () => $('#overlay-looks').classList.add('hidden'));
+    document.querySelectorAll('#theme-row button').forEach((b) => {
+      b.addEventListener('click', () => applyLook('theme', b.dataset.theme, 'dark'));
+    });
+    document.querySelectorAll('#skin-row button').forEach((b) => {
+      b.addEventListener('click', () => applyLook('skin', b.dataset.skin, 'classic'));
     });
     $('#btn-stats').addEventListener('click', showStats);
     $('#stats-close').addEventListener('click', () => $('#overlay-stats').classList.add('hidden'));

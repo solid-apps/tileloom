@@ -8,6 +8,15 @@
 <meta name="theme-color" content="#1d2430">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+// Apply saved theme/skin before first paint to avoid a flash
+try {
+  var t = localStorage.getItem('wordloom-theme');
+  if (t) document.documentElement.dataset.theme = t;
+  var k = localStorage.getItem('wordloom-skin');
+  if (k) document.documentElement.dataset.skin = k;
+} catch (e) {}
+</script>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23e8b04b'/><text x='50' y='68' font-size='58' text-anchor='middle' font-family='Georgia' font-weight='bold' fill='%233a2c14'>W</text></svg>">
 </head>
@@ -16,6 +25,7 @@
 <header>
   <h1>Word<span>Loom</span></h1>
   <div class="header-buttons">
+    <button id="btn-looks" class="ghost" title="Theme and board colors">🎨</button>
     <button id="btn-stats" class="ghost" title="Statistics">📊</button>
     <button id="btn-sound" class="ghost" title="Toggle sound">🔊</button>
     <button id="btn-new" class="ghost">New Game</button>
@@ -98,6 +108,27 @@
     <p>Make sure the other player isn't peeking!</p>
     <div class="dialog-buttons">
       <button id="btn-handover-ready" class="primary">I'm ready</button>
+    </div>
+  </div>
+</div>
+
+<!-- Appearance -->
+<div class="overlay hidden" id="overlay-looks">
+  <div class="dialog">
+    <h2>Appearance</h2>
+    <div class="mode-label">Theme</div>
+    <div class="choice-row" id="theme-row">
+      <button data-theme="dark">Dark</button>
+      <button data-theme="light">Light</button>
+    </div>
+    <div class="mode-label">Board</div>
+    <div class="choice-row" id="skin-row">
+      <button data-skin="classic"><span class="skin-dot" style="background:#1f5249"></span>Classic</button>
+      <button data-skin="ocean"><span class="skin-dot" style="background:#1d3f5e"></span>Ocean</button>
+      <button data-skin="ember"><span class="skin-dot" style="background:#4d2e24"></span>Ember</button>
+    </div>
+    <div class="dialog-buttons">
+      <button id="looks-close" class="primary">Done</button>
     </div>
   </div>
 </div>
