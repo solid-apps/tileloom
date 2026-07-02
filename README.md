@@ -17,6 +17,7 @@ python3 -m http.server
 - 15×15 board; the first word must cross the center star.
 - Click a rack tile, then click a board square to place it (drag and drop
   also works). Click a placed tile to pick it back up.
+- While your tiles form a valid play, the Play button previews its score.
 - Every word formed must be in the dictionary. Premium squares — **2L/3L**
   (double/triple letter) and **2W/3W** (double/triple word) — apply only to
   newly placed tiles.

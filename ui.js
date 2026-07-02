@@ -181,6 +181,20 @@
     renderHistory();
     $('#btn-swap').textContent = swapMode ? 'Confirm Swap' : 'Swap';
     $('#btn-play').disabled = state.over || swapMode;
+    renderPreview();
+  }
+
+  // Live score preview on the Play button while tiles are pending
+  function renderPreview() {
+    const btn = $('#btn-play');
+    if (currentIsHuman() && !swapMode && pending.length) {
+      const res = validateMove(state.board, pending);
+      if (res.valid) {
+        btn.textContent = 'Play +' + res.total;
+        return;
+      }
+    }
+    btn.textContent = 'Play';
   }
 
   function setStatus(msg, kind) {
