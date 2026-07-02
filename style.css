@@ -193,7 +193,18 @@ main {
   background: var(--panel-2);
   border-radius: 6px;
 }
-.rack-slot .tile { cursor: grab; }
+.rack-slot .tile { cursor: grab; touch-action: none; }
+.tile.drag-src { opacity: 0.35; }
+.tile.drag-ghost {
+  position: fixed;
+  z-index: 100;
+  width: 46px;
+  height: 50px;
+  transform: translate(-50%, -70%) scale(1.15);
+  pointer-events: none;
+  opacity: 0.92;
+  inset: auto;
+}
 .rack-slot .tile .letter { font-size: 1.3rem; }
 .rack-slot .tile .pts { font-size: 0.62rem; }
 .tile.selected { outline: 3px solid var(--accent); transform: translateY(-4px); }
@@ -336,6 +347,10 @@ footer {
   .side.right { order: 3; }
 }
 @media (max-width: 620px) {
-  #board { --sq: calc((100vw - 48px) / 15); }
+  /* main padding (28) + board padding (12) + gaps (28) = 68px of chrome */
+  #board { --sq: calc((100vw - 72px) / 15); }
   .rack-slot { width: 40px; height: 44px; }
+  .cell::before { font-size: 0.5rem; }
+  #board .tile .letter { font-size: 0.8rem; }
+  #board .tile .pts { display: none; }
 }

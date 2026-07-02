@@ -96,8 +96,6 @@
           cell.dataset.label = (r === CENTER && c === CENTER) ? '★' : prem;
         }
         cell.addEventListener('click', () => onCellClick(r, c));
-        cell.addEventListener('dragover', (e) => e.preventDefault());
-        cell.addEventListener('drop', (e) => onCellDrop(e, r, c));
         boardEl.appendChild(cell);
       }
     }
@@ -165,12 +163,8 @@
         if (hideTiles) t.classList.add('facedown');
         if (i === selectedRackIndex) t.classList.add('selected');
         if (swapMode && swapSelection.has(i)) t.classList.add('swap-selected');
-        t.draggable = !hideTiles && !swapMode;
         t.addEventListener('click', () => onRackTileClick(i));
-        t.addEventListener('dragstart', (e) => {
-          selectedRackIndex = i;
-          e.dataTransfer.setData('text/plain', String(i));
-        });
+        if (!hideTiles) t.addEventListener('pointerdown', (e) => onRackPointerDown(e, i, t));
         slot.appendChild(t);
       }
       rackEl.appendChild(slot);
@@ -232,6 +226,7 @@
   }
 
   function onRackTileClick(i) {
+    if (suppressClick) { suppressClick = false; return; }
     if (!currentIsHuman()) return;
     if (swapMode) {
       if (swapSelection.has(i)) swapSelection.delete(i);
@@ -244,6 +239,7 @@
   }
 
   function onCellClick(r, c) {
+    if (suppressClick) { suppressClick = false; return; }
     if (!currentIsHuman() || swapMode) return;
     const pendIdx = pending.findIndex(p => p.r === r && p.c === c);
     if (pendIdx !== -1) {
@@ -258,12 +254,64 @@
     placeFromRack(selectedRackIndex, r, c);
   }
 
-  function onCellDrop(e, r, c) {
-    e.preventDefault();
+  // Pointer-based tile dragging (works with mouse and touch)
+  let dragState = null;
+  let suppressClick = false;
+
+  function onRackPointerDown(e, rackIndex, tileEl) {
     if (!currentIsHuman() || swapMode) return;
-    if (state.board[r][c] || pending.some(p => p.r === r && p.c === c)) return;
-    const i = parseInt(e.dataTransfer.getData('text/plain'), 10);
-    if (Number.isInteger(i)) placeFromRack(i, r, c);
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    suppressClick = false; // a fresh interaction clears any stale suppression
+    dragState = { rackIndex, tileEl, startX: e.clientX, startY: e.clientY, ghost: null };
+    try { tileEl.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
+    tileEl.addEventListener('pointermove', onRackPointerMove);
+    tileEl.addEventListener('pointerup', onRackPointerUp);
+    tileEl.addEventListener('pointercancel', onRackPointerEnd);
+  }
+
+  function onRackPointerMove(e) {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (!dragState.ghost) {
+      if (dx * dx + dy * dy < 36) return; // ~6px threshold: still a tap
+      const ghost = dragState.tileEl.cloneNode(true);
+      ghost.classList.add('drag-ghost');
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      dragState.tileEl.classList.add('drag-src');
+    }
+    dragState.ghost.style.left = e.clientX + 'px';
+    dragState.ghost.style.top = e.clientY + 'px';
+  }
+
+  function onRackPointerUp(e) {
+    const ds = dragState;
+    onRackPointerEnd();
+    if (!ds || !ds.ghost) return; // was a tap: the click handler takes over
+    // Eat the click that follows this pointerup; clear soon after in case
+    // the browser never fires one (e.g. the tile was re-rendered)
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 100);
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = el && el.closest ? el.closest('.cell') : null;
+    if (cell) {
+      const r = +cell.dataset.r, c = +cell.dataset.c;
+      if (!state.board[r][c] && !pending.some(p => p.r === r && p.c === c)) {
+        placeFromRack(ds.rackIndex, r, c);
+      }
+    }
+  }
+
+  function onRackPointerEnd() {
+    if (!dragState) return;
+    const { tileEl, ghost } = dragState;
+    tileEl.removeEventListener('pointermove', onRackPointerMove);
+    tileEl.removeEventListener('pointerup', onRackPointerUp);
+    tileEl.removeEventListener('pointercancel', onRackPointerEnd);
+    tileEl.classList.remove('drag-src');
+    if (ghost) ghost.remove();
+    dragState = null;
   }
 
   function placeFromRack(rackIndex, r, c) {

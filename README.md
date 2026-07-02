@@ -30,6 +30,10 @@ python3 -m http.server
 
 Games are auto-saved locally and resume when you return.
 
+WordLoom is a PWA: when served over HTTP(S) it works fully offline after the
+first visit and can be installed to a phone's home screen. Tiles can be
+dragged with mouse or touch, or placed tap-by-tap.
+
 ## Development
 
 - `engine.js` — rules, board, bag, move validation, scoring (pure logic)
@@ -38,6 +42,7 @@ Games are auto-saved locally and resume when you return.
 - `sound.js` — sound effects, synthesized with WebAudio (no audio files;
   mute button in the header, honors `prefers-reduced-motion` for animations)
 - `words.js` — dictionary (public-domain ENABLE list, 168k words, generated)
+- `sw.js` — service worker (stale-while-revalidate; bump `CACHE` on release)
 - No frameworks, no build. Tests: `node test/run.js`
 
 ## Originality notes
